@@ -205,119 +205,150 @@ reservations. - Historical records remain intact.
 
 # 6. Epic E2 --- Reservation & Calendar Management
 
-**Goal:** Enable time-based reservations of rooms and reusable equipment
-while preventing conflicts and reservations beyond available quantities.
+**Module mapping:** Module 3 --- Reservation Management (Mandatory MVP)\
+**Contributor:** Hemachandra Pinjala (`@hemu1196`) --- Test Engineer\
+**Implementation status:** Planned capabilities for Sprint 0 backlog preparation (not yet implemented)
+
+**Goal:** Enable conflict-free, time-based reservations of laboratory rooms and reusable equipment while enforcing institutional booking policies, preventing overbooking under concurrent requests, and serving as the authoritative source of resource availability.
 
 ### Features
 
--   Resource availability calendar.
--   Time-based room reservations.
--   Time-based reusable-equipment reservations.
--   Quantity-based equipment booking.
--   Server-side availability validation.
--   Conflict and concurrent-request prevention.
--   Reservation status and history.
--   Reservation cancellation.
+-   Reservation calendar displaying available, booked and unavailable time slots (including resource-specific calendar views).
+-   Time-based reservations for laboratory rooms.
+-   Time-based reservations for reusable equipment.
+-   Quantity-based equipment reservations.
+-   Conflict-free room reservations.
+-   Concurrent booking protection to prevent overbooking and over-capacity allocations.
+-   Server-side availability validation against the authoritative reservation platform.
+-   Validation against applicable institutional booking policies (configured under E3).
+-   Reservation cancellation and automatic capacity restoration.
+-   Personal reservation status tracking and history.
 -   Personal iCalendar-compatible subscription feeds.
 -   Resource-specific iCalendar-compatible subscription feeds.
 -   Booking confirmations and reminders.
 
 ### User stories, tasks and acceptance criteria
 
-#### US2.1 --- View resource availability
+#### US2.1 --- View resource availability and reservation calendar
 
-**User story:** As a student, I want to view resource availability so
-that I can select an appropriate reservation period.
+**User story:** As a student, I want to view resource-specific reservation calendars showing available, booked and unavailable time slots, so that I can select an appropriate reservation period.
 
-**Tasks** - Design the reservation calendar. - Implement date and time
-selection. - Retrieve availability from the backend. - Display available
-and unavailable slots. - Include existing reservations and maintenance
-restrictions.
+**Tasks**
 
-**Acceptance criteria** - Users can view availability for a selected
-resource and date. - Available and unavailable slots are
-distinguishable. - Existing reservations and maintenance periods are
-reflected. - Availability comes from the authoritative reservation
-platform.
+-   Design the resource-specific reservation calendar interface with date and time selection.
+-   Implement backend availability query endpoints returning authoritative slot data.
+-   Display available, booked and unavailable time slots clearly for a selected resource.
+-   Incorporate confirmed reservations, configured operating hours and maintenance periods into displayed availability.
+-   Handle deactivated resources and empty or invalid date-range selections gracefully.
 
-#### US2.2 --- Reserve reusable equipment
+**Acceptance criteria**
 
-**User story:** As a student, I want to reserve reusable equipment so
-that I can use it during my required time period.
+-   Users can view a reservation calendar for a selected room or reusable equipment item across a chosen date or range.
+-   Available, booked and unavailable time slots are visually and semantically distinguishable.
+-   Existing confirmed reservations, operating hours and maintenance periods are accurately reflected.
+-   Pending requests are not falsely presented as confirmed bookings.
+-   Displayed availability is retrieved from the authoritative reservation platform backend.
 
-**Tasks** - Design the equipment reservation form. - Capture resource,
-date, start time, end time and quantity. - Validate availability and
-user access. - Integrate applicable booking-policy validation. -
-Implement reservation API and save booking details.
+#### US2.2 --- Reserve reusable equipment by quantity
 
-**Acceptance criteria** - Users can request eligible reusable
-equipment. - Dates and times must be valid. - Requested quantity cannot
-exceed available capacity. - Overlapping reservations cannot exceed
-available quantities. - Successful reservations are stored with the
-correct user and resource. - The user receives a booking reference and
-status.
+**User story:** As a student, I want to reserve reusable equipment by specifying the required time window and quantity, so that I can secure the exact units needed for my laboratory activity.
+
+**Tasks**
+
+-   Design the equipment reservation form capturing resource, date, start time, end time and requested quantity.
+-   Validate date/time ranges, positive integer quantities and reusable-resource eligibility.
+-   Integrate backend booking-policy validation (opening hours, quotas, duration, access restrictions, maintenance periods and approval rules from E3).
+-   Implement transaction-safe equipment reservation creation with unique booking reference generation.
+-   Return clear confirmation, pending-approval or rejection responses with booking status.
+
+**Acceptance criteria**
+
+-   Users can request eligible reusable equipment for a valid future time window and positive quantity.
+-   Requests with invalid time ranges, non-positive quantities or quantities exceeding available capacity are rejected.
+-   Overlapping confirmed reservations cannot collectively exceed the resource's available quantity.
+-   Applicable institutional booking policies are validated on the backend before confirmation or approval routing.
+-   Successful requests are persisted with the authenticated user, resource, time window, quantity, unique booking reference and status.
 
 #### US2.3 --- Reserve laboratory rooms
 
-**User story:** As a student or faculty member, I want to reserve a
-laboratory room so that I can conduct academic or research activities.
+**User story:** As a student or faculty member, I want to reserve an available laboratory room for a specific time period, so that I can conduct academic or research activities without scheduling conflicts.
 
-**Tasks** - Design the room reservation form. - Retrieve available
-rooms. - Capture date and time. - Validate availability and booking
-restrictions. - Save reservation details and display status.
+**Tasks**
 
-**Acceptance criteria** - Users can reserve available rooms. - Start and
-end times must be valid. - Conflicting room reservations are
-prevented. - Opening hours and access restrictions are enforced. -
-Approval requirements are applied when configured.
+-   Design the room reservation form showing eligible rooms and selected time slots.
+-   Capture room selection, date, start time and end time.
+-   Validate room eligibility, active status, slot availability and applicable booking policies from E3.
+-   Implement conflict-free room reservation persistence with unique booking reference generation.
+-   Route requests requiring authorization into pending-approval status instead of confirming immediately.
 
-#### US2.4 --- Prevent booking conflicts
+**Acceptance criteria**
 
-**User story:** As a resource manager, I want the system to prevent
-conflicting and over-capacity concurrent reservations so that resources
-are not overbooked.
+-   Authorized users can reserve eligible, available laboratory rooms for valid time windows.
+-   Start time must precede end time and fall within permitted operating hours.
+-   Conflicting confirmed reservations for the same room and overlapping period are rejected.
+-   Applicable access restrictions, quotas, duration limits and maintenance periods are enforced on the backend.
+-   When approval is required by policy, the request is saved with pending status rather than confirmed status and the user receives a booking reference.
 
-**Tasks** - Implement server-side availability validation. - Implement
-transaction-safe reservation creation. - Implement database concurrency
-controls. - Validate overlapping room bookings. - Validate aggregate
-equipment quantities for overlapping periods. - Handle simultaneous
-requests and return meaningful errors.
+#### US2.4 --- Prevent booking conflicts and concurrent overbooking
 
-**Acceptance criteria** - Overlapping confirmed bookings for the same
-room cannot both succeed. - Concurrent equipment reservations cannot
-exceed available quantity. - Availability is revalidated when a booking
-is committed. - Failed requests do not incorrectly reduce
-availability. - Database records remain consistent after concurrent
-requests.
+**User story:** As a resource manager, I want the system to prevent conflicting room bookings and over-capacity equipment reservations under concurrent requests, so that shared resources are never overbooked.
 
-#### US2.5 --- Cancel reservations
+**Tasks**
 
-**User story:** As a user, I want to cancel eligible reservations so
-that resources can be made available to others.
+-   Implement server-side availability revalidation immediately prior to committing a reservation.
+-   Wrap reservation creation inside database transactions with appropriate isolation.
+-   Apply database-level concurrency control to serialize conflicting room and equipment bookings.
+-   Check overlapping intervals for exclusive room reservations.
+-   Aggregate committed quantities across overlapping intervals for quantity-based equipment reservations.
+-   Map concurrency and conflict failures to clear, user-readable error responses without partial writes.
 
-**Tasks** - Display personal reservation history. - Implement
-cancellation. - Validate ownership and cancellation restrictions. -
-Update reservation status and availability. - Update relevant calendar
-feeds and trigger notifications.
+**Acceptance criteria**
 
-**Acceptance criteria** - Users can cancel eligible reservations. -
-Unauthorized users cannot cancel another user's reservation. - Cancelled
-reservations no longer block availability. - Cancellation status is
-reflected in relevant calendars. - Cancellation is recorded.
+-   Two simultaneous requests for overlapping time slots on the same room cannot both be confirmed.
+-   Concurrent equipment reservation requests cannot exceed the total available quantity for any overlapping interval.
+-   Availability is always revalidated on the backend inside the booking transaction.
+-   Failed or rejected requests do not reduce available capacity or leave partial records.
+-   Database state remains consistent after concurrent booking attempts and database errors.
 
-#### US2.6 --- View reservation history
+#### US2.5 --- Cancel reservations and restore capacity
 
-**User story:** As a user, I want to view my reservation history so that
-I can track my bookings.
+**User story:** As a user, I want to cancel my eligible reservations, so that reserved rooms or equipment capacity are promptly restored for other users.
 
-**Tasks** - Create the reservation history page. - Retrieve records for
-the authenticated user. - Display resource, location, date, time and
-status. - Implement date and status filters.
+**Tasks**
 
-**Acceptance criteria** - Users can view their own reservation
-history. - Each record shows resource, date, time and status. - Pending,
-approved, rejected and cancelled statuses are distinguishable. - Private
-records are protected from unauthorized access.
+-   Expose cancellation actions on eligible entries in the personal reservation view.
+-   Implement backend cancellation endpoint verifying authenticated user ownership and cancellation policy rules.
+-   Transition reservation status to cancelled within a database transaction while recording cancellation timestamp and actor.
+-   Ensure cancelled reservations no longer consume room slot availability or equipment quantity capacity.
+-   Update relevant calendar feeds and trigger cancellation notifications.
+
+**Acceptance criteria**
+
+-   Authenticated users can cancel their own eligible reservations.
+-   Unauthorized users cannot cancel another user's reservation.
+-   Cancellations violating configured cancellation restrictions are rejected with a clear message.
+-   Cancelled reservations immediately stop blocking room or equipment capacity in availability queries and calendars.
+-   The cancellation event is persisted for tracking and auditability.
+
+#### US2.6 --- View personal reservation status and history
+
+**User story:** As a user, I want to view my personal reservations along with their current statuses and history, so that I can track pending, approved, rejected and cancelled bookings in one place.
+
+**Tasks**
+
+-   Create the personal reservation status and history view for the authenticated user.
+-   Implement backend query endpoints scoped strictly to the authenticated user with pagination and filtering.
+-   Display booking reference, resource, laboratory location, date, time, quantity (where applicable) and current status.
+-   Implement filters by status and date range.
+-   Enforce authorization so users cannot access other users' private reservation records.
+
+**Acceptance criteria**
+
+-   Authenticated users can view their current and past reservations.
+-   Each entry displays booking reference, resource, location, date, time, quantity (if applicable) and status.
+-   Pending, approved, rejected and cancelled statuses are clearly distinguishable.
+-   Users can filter their reservations by date range and status.
+-   Private reservation details are protected against unauthorized access by other users.
 
 #### US2.7 --- Subscribe to reservation calendars
 
