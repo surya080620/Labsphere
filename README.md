@@ -205,7 +205,7 @@ reservations. - Historical records remain intact.
 
 # 6. Epic E2 --- Reservation & Calendar Management
 
-**Module mapping:** Module 3 --- Reservation Management (Mandatory MVP + Selected Additional Feature 1)\
+**Module mapping:** Module 3 --- Reservation Management (Mandatory MVP + 2 Selected Additional Features)\
 **Contributor:** Hemachandra Pinjala (`@hemu1196`) --- Test Engineer\
 **Implementation status:** Planned capabilities for Sprint 0 backlog preparation (not yet implemented)
 
@@ -427,6 +427,92 @@ Allow students and project teams to reserve multiple laboratory rooms and reusab
 -   If every selected resource passes validation, all allocations are persisted atomically (all-or-nothing) with the appropriate confirmed or pending-approval status.
 -   If any selected resource is unavailable, conflicts with an existing booking or violates policy, the entire transaction is rolled back and zero partial allocations are persisted.
 -   Error responses clearly identify which resource(s) prevented the group reservation from succeeding.
+
+### Additional Feature 2: Smart Waiting List
+
+**Classification:** Selected additional enhancement for Module 3 (planned capability; not yet implemented).
+
+Allow students to join a persistent waiting list when their required laboratory room or reusable equipment resources are unavailable for the desired time window.
+
+**Included capabilities**
+
+-   Join and withdraw from waiting lists for unavailable resources and time windows.
+-   Persistent first-come, first-served (FCFS) queue maintained among eligible users.
+-   Duplicate waiting list entry prevention for the same user, resource and overlapping request window.
+-   Capacity release detection automatically triggered after reservation cancellation (or equivalent release).
+-   Time-limited reservation offers issued to the next eligible waitlisted user.
+-   Temporary capacity holds reserving the released capacity during the active offer window.
+-   Automatic progression to the next eligible user when an offer expires or is rejected.
+-   Final availability and institutional booking-policy validation before converting an accepted offer into a reservation.
+
+**Benefits**
+
+-   Improves overall utilization of shared laboratory rooms and equipment.
+-   Reduces repeated manual availability checks by students.
+-   Provides fair, predictable and transparent resource allocation.
+-   Supports automated demand management across multiple laboratories.
+
+#### US2.10 --- Join and manage waiting list entry
+
+**User story:** As a student, I want to join or withdraw from a waiting list when my required resource or time slot is unavailable, so that I can be fairly considered if capacity is released without repeatedly checking availability.
+
+**Tasks**
+
+-   Design waiting list join, status-tracking and withdrawal controls for unavailable reservation slots.
+-   Define persistent waiting list entities storing user, resource, requested time window, required quantity, eligibility status, queue timestamp and entry status.
+-   Enforce backend eligibility and basic policy checks when joining the queue.
+-   Add database-level uniqueness/validation logic to prevent duplicate active waiting list entries by the same user for the same resource and time window.
+-   Implement withdrawal endpoint updating entry status while preserving queue order for remaining eligible users.
+-   Write JUnit/Mockito unit tests and integration tests for FCFS ordering, duplicate prevention and withdrawal.
+
+**Acceptance criteria**
+
+-   Students can join a waiting list when a required eligible resource or quantity is unavailable for the requested window.
+-   Waitlisted entries are persisted in a first-come, first-served queue order that survives application restarts.
+-   Duplicate active waiting list entries for the same user, resource and matching time window are prevented on the backend.
+-   Users can view their active waiting list entries and current status, and withdraw prior to offer acceptance.
+-   Withdrawing removes the user from active queue progression without affecting other users' queue order.
+
+#### US2.11 --- Receive and respond to waiting list reservation offer
+
+**User story:** As a waitlisted student, I want to receive a time-limited reservation offer when capacity becomes available and accept or decline it, so that I can confirm the booking fairly before the slot is offered to the next eligible user.
+
+**Tasks**
+
+-   Hook cancellation transactions to detect released room or equipment capacity and locate matching waiting list queues.
+-   Create time-limited offer records and temporary capacity holds atomically inside a database transaction so held capacity cannot be double-booked.
+-   Implement accept and reject endpoints verifying authenticated user ownership, offer status and expiration timestamp.
+-   Revalidate final resource availability and applicable E3 booking policies before converting an accepted offer into a confirmed or pending-approval reservation.
+-   Implement a scheduled expiration job to release expired temporary holds and automatically advance the queue to the next eligible user idempotently.
+-   Write unit, integration and concurrent race-condition tests covering simultaneous offer acceptance, expiration and regular booking requests.
+
+**Acceptance criteria**
+
+-   When a reservation is cancelled and capacity becomes available, the next eligible waitlisted user in FCFS order receives a time-limited reservation offer.
+-   A temporary capacity hold prevents competing bookings from claiming the offered capacity while the offer remains active.
+-   Accepting an active offer triggers final backend availability and booking-policy validation before creating the reservation (or pending-approval request if required by policy).
+-   Declining an offer or allowing it to expire releases the temporary hold and automatically progresses the queue to the next eligible user.
+-   Expired offers cannot be accepted, and concurrent accept/expire events cannot result in duplicate or over-capacity reservations.
+
+### Technical and Scalability Considerations (Module 3 --- Planned Architecture)
+
+The following technical choices describe **planned capabilities** for Module 3 (Epic E2) and are not yet implemented:
+
+-   **Backend platform:** Java and Spring Boot providing REST APIs and centralized reservation services.
+-   **Database:** PostgreSQL acting as the authoritative relational store for reservations, group allocations, waiting list queues and temporary holds.
+-   **Persistence layer:** Spring Data JPA and Hibernate for relational mapping, repository queries and declarative transaction boundaries.
+-   **Database-level concurrency control:** Pessimistic locking (or equivalent PostgreSQL-enforced concurrency guarantees), deterministic lock ordering across multi-resource group requests to prevent deadlocks, and uniqueness constraints to prevent duplicate active waiting list entries.
+-   **Transactional reservation management:** Atomic database transactions for single reservations, all-or-nothing group reservations, cancellations with capacity release, and waiting list offer conversions.
+-   **Persistent waiting list queues:** Durable database-backed FCFS queues indexed by resource, time window, status and creation timestamp to remain consistent across restarts and handle multi-laboratory demand.
+-   **Scheduled offer expiration:** Periodic scheduled background job that idempotently expires elapsed temporary holds and promotes the next eligible waitlisted user without blocking normal reservation traffic.
+-   **Role-based authorization:** Backend RBAC checks ensuring only authorized users can create, view, cancel or respond to their own reservations and waiting list offers.
+-   **Modular architecture:** Clear controller, service and repository boundaries inside a single modular Spring Boot application without unnecessary microservices.
+-   **Planned testing strategy:** JUnit and Mockito for unit testing business logic and policy integration; Spring Boot integration tests against PostgreSQL; concurrent reservation tests verifying zero double-booking, all-or-nothing group rollback, and safe offer acceptance/expiration.
+
+**Authoritative source and scope boundaries:**
+
+-   The reservation platform remains the authoritative source of resource availability across all calendar, booking and waiting list workflows.
+-   Module 3 excludes AI functionality, unnecessary microservices, payment processing, procurement management and automated hardware monitoring.
 
 ------------------------------------------------------------------------
 
@@ -1128,6 +1214,23 @@ across all epics.
   Reservation             Database failure        Do not report booking
                                                   success.
 
+  Group booking           One resource fails in   Roll back entire
+                          multi-resource request  transaction with zero
+                                                  partial bookings.
+
+  Waiting list            Duplicate active entry  Prevent duplicate
+                          submitted               queued entries for the
+                                                  same request window.
+
+  Waiting list            Offer expires or is     Release temporary hold
+                          rejected                and advance to the next
+                                                  eligible user in FCFS
+                                                  order.
+
+  Waiting list            Concurrent offer accept Prevent overbooking and
+                          and expiration          duplicate reservation
+                                                  creation.
+
   Approval                Resource unavailable    Revalidate before
                           before approval         approval.
 
@@ -1249,8 +1352,9 @@ These are optional and should not displace MVP requirements.
   E1                                  Resource favourites and resource
                                       comparison
 
-  E2                                  Waiting list, group booking and QR
-                                      booking pass
+  E2                                  QR booking pass (waiting list and
+                                      group booking promoted to selected
+                                      E2 additional enhancements)
 
   E3                                  Reusable policy templates, policy
                                       simulator and policy version
