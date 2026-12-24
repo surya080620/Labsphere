@@ -205,7 +205,7 @@ reservations. - Historical records remain intact.
 
 # 6. Epic E2 --- Reservation & Calendar Management
 
-**Module mapping:** Module 3 --- Reservation Management (Mandatory MVP)\
+**Module mapping:** Module 3 --- Reservation Management (Mandatory MVP + Selected Additional Feature 1)\
 **Contributor:** Hemachandra Pinjala (`@hemu1196`) --- Test Engineer\
 **Implementation status:** Planned capabilities for Sprint 0 backlog preparation (not yet implemented)
 
@@ -379,6 +379,54 @@ confirmations. - Upcoming reservations trigger reminders. - Cancellation
 updates are communicated. - Notifications contain relevant booking
 information. - Notification failure does not silently alter reservation
 status.
+
+### Additional Feature 1: Group & Multi-Resource Booking
+
+**Classification:** Selected additional enhancement for Module 3 (planned capability; not yet implemented).
+
+Allow students and project teams to reserve multiple laboratory rooms and reusable equipment items across different laboratories through a single group reservation request.
+
+**Included capabilities**
+
+-   Multiple resource selection across one or more laboratories in a single request.
+-   Required equipment quantities specified per selected reusable-equipment item.
+-   Unique group reservation reference linking all individual resource allocations under one parent request.
+-   Project team member association identifying the collaborating members covered by the booking.
+-   Availability and institutional booking-policy validation performed for every selected resource.
+-   Atomic all-or-nothing reservation confirmation across all requested resources.
+-   Full transaction rollback when the complete reservation cannot be fulfilled, ensuring no partial bookings are saved.
+
+**Benefits**
+
+-   Reduces repetitive individual reservation requests for multi-resource sessions.
+-   Supports collaborative academic and team-based project work.
+-   Enables coordinated cross-laboratory resource scheduling.
+-   Demonstrates transactional database engineering and scalable reservation workflows.
+
+#### US2.9 --- Submit group and multi-resource reservation
+
+**User story:** As a student or project team member, I want to reserve multiple rooms and reusable equipment items across different laboratories in a single group reservation request, so that our team can coordinate collaborative academic activities without submitting separate, potentially conflicting bookings.
+
+**Tasks**
+
+-   Design the multi-resource group booking form supporting selection of rooms and equipment with quantities and project team members.
+-   Define request/response DTOs and relational persistence mapping a parent group reservation reference to individual child resource allocations.
+-   Validate team member identities, active resource eligibility, valid time windows and positive equipment quantities.
+-   Acquire database locks in a deterministic resource-ID order to prevent deadlocks during concurrent multi-resource booking requests.
+-   Execute availability and E3 booking-policy validation for every requested resource inside a single transactional boundary.
+-   Roll back the entire transaction when any single resource fails availability, conflict or policy checks, and return details identifying the failing resource(s).
+-   Write JUnit/Mockito unit tests and PostgreSQL integration tests covering all-or-nothing confirmation and rollback under concurrent conflicts.
+
+**Acceptance criteria**
+
+-   Users can select multiple rooms and/or reusable equipment items spanning different laboratories in one submission.
+-   Each equipment item requires a valid positive quantity; rooms enforce exclusive conflict-free scheduling.
+-   Project team members can be associated with the group reservation record.
+-   Every accepted group booking receives a unique parent group reservation reference linking all child allocations.
+-   Availability and applicable institutional policies (opening hours, quotas, duration, access restrictions, maintenance periods and approval requirements) are validated for every selected resource.
+-   If every selected resource passes validation, all allocations are persisted atomically (all-or-nothing) with the appropriate confirmed or pending-approval status.
+-   If any selected resource is unavailable, conflicts with an existing booking or violates policy, the entire transaction is rolled back and zero partial allocations are persisted.
+-   Error responses clearly identify which resource(s) prevented the group reservation from succeeding.
 
 ------------------------------------------------------------------------
 
