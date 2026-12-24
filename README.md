@@ -518,131 +518,195 @@ The following technical choices describe **planned capabilities** for Module 3 (
 
 # 7. Epic E3 --- Booking Policy & Approval Management
 
-**Goal:** Allow resource managers to configure institutional booking
-rules and manage reservations requiring approval.
+**Module mapping:** Module 4 --- Resource Manager Dashboard (Mandatory MVP)\
+**Contributor:** Hemachandra Pinjala (`@hemu1196`) --- Test Engineer\
+**Implementation status:** Planned capabilities for Sprint 0 backlog preparation (not yet implemented)
+
+**Goal:** Provide a centralized resource manager dashboard allowing authorized managers to configure institutional booking policies, manage resource-specific approval workflows, track pending, approved and rejected requests, and enforce policies consistently during both reservation creation and approval.
 
 ### Features
 
--   Resource-manager dashboard.
--   Opening-hours configuration.
--   Booking quotas and duration limits.
--   User and group access restrictions.
--   Maintenance-period configuration.
--   Approval requirement configuration.
--   Pending request management.
--   Reservation approval and rejection.
--   Backend policy enforcement.
+-   Centralized resource manager dashboard.
+-   Configurable opening and closing hours.
+-   Configurable booking quotas.
+-   Reservation duration restrictions.
+-   Maintenance period configuration.
+-   Role-based access restrictions.
+-   Resource-specific approval requirements.
+-   Reservation approval and rejection workflows.
+-   Pending, approved and rejected request tracking.
+-   Booking policy validation during reservation and approval.
 -   Approval status notifications.
 
 ### User stories, tasks and acceptance criteria
 
-#### US3.1 --- Configure opening hours
+#### US3.1 --- Configure opening and closing hours
 
-**User story:** As a resource manager, I want to configure laboratory
-opening hours so that bookings are restricted to operating periods.
+**User story:** As a resource manager, I want to configure laboratory opening and closing hours, so that reservations are restricted to permitted operating periods.
 
-**Tasks** - Design opening-hours configuration. - Define operating days
-and times. - Store opening-hour policies. - Integrate validation with
-reservation processing.
+**Tasks**
 
-**Acceptance criteria** - Authorized managers can configure operating
-days and hours. - Bookings outside permitted hours are rejected. -
-Invalid time configurations are rejected. - Updated policies apply to
-subsequent requests. - Validation is performed on the backend.
+-   Design the opening and closing hours configuration interface inside the resource manager dashboard.
+-   Define policy fields for operating days, opening time and closing time per laboratory or facility.
+-   Implement backend configuration APIs and PostgreSQL persistence with Spring Data JPA.
+-   Validate time ranges (opening time before closing time, valid operating days) and enforce role-based authorization.
+-   Expose configured operating hours to the shared booking-policy validator used by E2.
 
-#### US3.2 --- Configure booking quotas and duration limits
+**Acceptance criteria**
 
-**User story:** As a resource manager, I want to configure booking
-quotas and duration limits so that resource usage is controlled fairly.
+-   Only authorized resource managers can create or update opening and closing hours.
+-   Invalid time configurations (such as closing time earlier than or equal to opening time) are rejected.
+-   Reservations requested outside configured operating hours are rejected by backend validation.
+-   Updated opening and closing hours apply to subsequent reservation and approval validations.
 
-**Tasks** - Create quota configuration. - Configure maximum reservation
-duration. - Configure limits per user or applicable group. - Store and
-validate quota rules.
+#### US3.2 --- Configure booking quotas and reservation duration restrictions
 
-**Acceptance criteria** - Managers can configure quotas and maximum
-durations. - Users cannot exceed applicable quotas. - Reservations
-exceeding duration limits are rejected. - Validation occurs before
-reservation confirmation.
+**User story:** As a resource manager, I want to configure booking quotas and reservation duration restrictions, so that shared laboratory resources are allocated fairly.
 
-#### US3.3 --- Configure access restrictions
+**Tasks**
 
-**User story:** As a resource manager, I want to configure user access
-restrictions so that only authorized users can reserve restricted
-resources.
+-   Create quota and duration configuration controls in the resource manager dashboard.
+-   Define policy parameters for maximum active or periodic booking quotas and minimum/maximum reservation duration limits.
+-   Support scoping rules per resource, user role or applicable academic group.
+-   Persist and validate positive numeric thresholds on the backend.
+-   Integrate quota and duration checks with centralized reservation and approval policy validation.
 
-**Tasks** - Define supported roles and groups. - Associate access rules
-with resources. - Implement backend permission checks. - Display
-appropriate restriction messages.
+**Acceptance criteria**
 
-**Acceptance criteria** - Managers can restrict selected resources. -
-Unauthorized users cannot reserve restricted resources. - Authorized
-users can proceed subject to other policies. - Access checks are
-enforced on the backend.
+-   Authorized managers can configure booking quotas and reservation duration restrictions.
+-   Negative, zero or invalid quota and duration thresholds are rejected.
+-   Users cannot exceed configured booking quotas through new reservations.
+-   Reservations shorter or longer than configured duration restrictions are rejected on the backend.
+-   Updated policy limits take effect for subsequent reservation and approval checks.
+
+#### US3.3 --- Configure role-based access restrictions
+
+**User story:** As a resource manager, I want to configure role-based access restrictions for laboratory resources, so that only authorized user roles can reserve restricted rooms or equipment.
+
+**Tasks**
+
+-   Define supported institutional roles and role-based access policy entities.
+-   Provide dashboard controls associating permitted roles with specific rooms or reusable equipment.
+-   Enforce role-based authorization on all policy configuration and reservation endpoints.
+-   Return understandable restriction messages when unauthorized users attempt to reserve restricted resources.
+
+**Acceptance criteria**
+
+-   Authorized managers can configure which user roles may reserve selected resources.
+-   Unauthorized users are blocked on the backend from reserving restricted resources.
+-   Authorized users can proceed subject to all other applicable policies and availability.
+-   Non-manager roles cannot modify role-based access restrictions.
 
 #### US3.4 --- Configure maintenance periods
 
-**User story:** As a resource manager, I want to configure maintenance
-periods so that resources cannot be reserved when unavailable for
-maintenance.
+**User story:** As a resource manager, I want to configure scheduled maintenance periods for laboratories and resources, so that unavailable resources cannot be reserved during maintenance windows.
 
-**Tasks** - Create maintenance scheduling interface. - Select affected
-resources or facilities. - Configure maintenance start and end times. -
-Integrate maintenance checks with availability. - Identify existing
-reservations affected by new maintenance periods.
+**Tasks**
 
-**Acceptance criteria** - Managers can define maintenance periods. - New
-reservations overlapping maintenance are rejected. - Affected resources
-appear unavailable. - Existing bookings affected by new maintenance are
-identified for appropriate handling.
+-   Create the maintenance period scheduling interface in the resource manager dashboard.
+-   Allow selecting affected facilities, rooms or reusable equipment and configuring start and end timestamps.
+-   Persist maintenance windows and expose them to E2 availability calendars and policy validation (coordinating with E4 equipment maintenance status without duplicating checkout/return workflows).
+-   Flag existing confirmed or pending reservations that overlap a newly added maintenance period for manager review.
 
-#### US3.5 --- Configure approval requirements
+**Acceptance criteria**
 
-**User story:** As a resource manager, I want to configure approval
-requirements so that selected reservations require authorization.
+-   Authorized managers can define, update and remove maintenance periods with valid start and end timestamps.
+-   New reservations overlapping an active maintenance period are rejected on the backend.
+-   Affected rooms and equipment appear unavailable in reservation calendars for the maintenance window.
+-   Existing bookings impacted by a newly scheduled maintenance window are clearly identified for appropriate handling.
 
-**Tasks** - Create approval-rule configuration. - Associate rules with
-resources or booking conditions. - Apply rules during reservation
-creation. - Implement pending approval status. - Display approval status
-to users.
+#### US3.5 --- Configure resource-specific approval requirements
 
-**Acceptance criteria** - Managers can configure which requests require
-approval. - Matching requests enter pending status. - Pending requests
-are not represented as confirmed bookings. - Users are informed when
-approval is required.
+**User story:** As a resource manager, I want to configure resource-specific approval requirements, so that designated rooms or equipment require manager authorization before becoming confirmed bookings.
 
-#### US3.6 --- Approve or reject reservation requests
+**Tasks**
 
-**User story:** As a resource manager, I want to approve or reject
-reservation requests so that booking decisions follow institutional
-rules.
+-   Create approval-rule configuration controls scoped to individual resources or laboratories.
+-   Persist approval requirement flags and applicable conditions in PostgreSQL.
+-   Integrate approval-rule checks into reservation creation so matching requests enter pending-approval status.
+-   Expose clear indicators showing whether a resource requires approval before booking confirmation.
 
-**Tasks** - Create pending-request dashboard. - Display user, resource,
-date, time and quantity. - Implement approve and reject actions. -
-Record manager decisions and timestamps. - Trigger approval update
-notifications.
+**Acceptance criteria**
 
-**Acceptance criteria** - Authorized managers can view pending
-requests. - Managers can approve or reject requests. - Only authorized
-managers can make decisions. - Reservation status is updated
-correctly. - Users receive approval or rejection updates. - Availability
-and applicable policies are revalidated before approval.
+-   Authorized managers can enable, update or disable approval requirements for specific resources.
+-   Requests for resources requiring approval are saved with pending status rather than confirmed status.
+-   Pending requests are clearly distinguished from confirmed bookings.
+-   Users are informed when their request requires manager approval.
 
-#### US3.7 --- Enforce booking policies
+#### US3.6 --- Manage reservation approval and rejection workflows
 
-**User story:** As a resource manager, I want the system to enforce
-configured booking policies so that users cannot bypass institutional
-restrictions.
+**User story:** As a resource manager, I want to approve or reject pending reservation requests with full policy and availability revalidation, so that booking decisions comply with institutional rules and prevent conflicts.
 
-**Tasks** - Implement centralized policy validation. - Validate opening
-hours. - Validate quotas and durations. - Validate access
-restrictions. - Validate maintenance periods. - Validate approval
-requirements. - Integrate checks with reservation creation and approval.
+**Tasks**
 
-**Acceptance criteria** - Every applicable request undergoes policy
-validation. - Violating requests are rejected or sent for approval
-according to configuration. - Policy enforcement occurs on the
-backend. - Users receive understandable explanations. - Policy changes
-apply to subsequent requests.
+-   Implement approve and reject workflow actions displaying requester, resource, laboratory, date, time, quantity (where applicable) and optional decision notes.
+-   Enforce role-based authorization so only authorized resource managers can decide requests.
+-   Revalidate resource availability and all applicable booking policies inside a database transaction immediately before confirming an approval.
+-   Apply database-level concurrency control to prevent two managers from issuing conflicting decisions on the same request.
+-   Record decision actor, timestamp, resulting status and decision reason for auditability.
+-   Trigger approval or rejection status notifications without failing the decision transaction if delivery fails.
+
+**Acceptance criteria**
+
+-   Authorized managers can approve or reject eligible pending reservation requests.
+-   Unauthorized users cannot approve or reject requests.
+-   Resource availability and applicable booking policies are revalidated on the backend prior to approval.
+-   If a conflict or policy violation arises before approval, the approval is blocked with an informative message.
+-   Concurrent approval or rejection actions on the same request cannot produce conflicting final states.
+-   Decision details (actor, timestamp and status) are recorded and users are notified of the outcome.
+
+#### US3.7 --- Enforce booking policies during reservation and approval
+
+**User story:** As a resource manager, I want the system to enforce configured booking policies consistently during both reservation creation and approval, so that institutional restrictions cannot be bypassed.
+
+**Tasks**
+
+-   Implement a centralized backend policy-validation service invoked by both E2 reservation submission (single, group and waiting list offer acceptance) and E3 approval workflows.
+-   Validate opening and closing hours, booking quotas, duration restrictions, role-based access restrictions, maintenance periods and resource-specific approval requirements.
+-   Return structured, user-readable policy violation explanations for frontend display.
+-   Add unit and integration tests covering individual and combined policy violations.
+
+**Acceptance criteria**
+
+-   Every applicable reservation request and approval decision executes centralized backend policy validation.
+-   Policy-violating requests are rejected or routed to pending approval according to configured rules.
+-   Frontend validation cannot be bypassed to submit invalid reservations or approvals directly through the API.
+-   Users receive understandable explanations identifying which policy condition was not met.
+-   Changes to configured policies apply consistently to subsequent reservation and approval validations.
+
+#### US3.8 --- View centralized dashboard and track request statuses
+
+**User story:** As a resource manager, I want to view a centralized dashboard tracking pending, approved and rejected reservation requests, so that I can monitor institutional demand and act on outstanding approvals efficiently.
+
+**Tasks**
+
+-   Design the centralized resource manager dashboard summarizing pending, approved and rejected request counts and lists.
+-   Implement backend query endpoints with pagination, sorting and filters by status (pending, approved, rejected), resource, laboratory and date range.
+-   Enforce role-based authorization restricting dashboard access to authorized resource managers and administrators.
+-   Link pending requests directly to approval/rejection workflow actions and display decision metadata for processed requests.
+
+**Acceptance criteria**
+
+-   Only authorized resource managers and administrators can access the dashboard.
+-   Pending, approved and rejected reservation requests are accurately displayed and clearly distinguishable.
+-   Managers can filter tracked requests by status, resource, laboratory and date range.
+-   Request counts and statuses update accurately after each approval or rejection decision.
+
+### Pending Additional Features
+
+Additional Module 4 features (beyond the mandatory MVP scope above) are **currently pending team discussion and finalization**. No unapproved enhancements are committed to Module 4 at this stage.
+
+### Technical and Verification Considerations (Module 4 --- Planned Architecture)
+
+The following technical choices describe **planned capabilities** for Module 4 (Epic E3) and are not yet implemented:
+
+-   **Backend platform:** Java and Spring Boot providing modular policy configuration, approval workflow and dashboard APIs (no unnecessary microservices).
+-   **Database and persistence:** PostgreSQL with Spring Data JPA and Hibernate storing policy rules, maintenance windows, approval states and decision audit records.
+-   **Role-based authorization:** Strict backend RBAC restricting policy management, dashboard access and approval decisions to authorized resource managers.
+-   **Transactional concurrency control:** Database transactions and concurrency protection preventing conflicting simultaneous approval/rejection decisions and double-booking during approval confirmation.
+-   **Centralized policy engine:** Single modular validation service shared by reservation submission and manager approval workflows to keep the reservation platform authoritative.
+-   **Planned testing strategy:** JUnit and Mockito unit tests for policy rules and approval transitions; Spring Boot integration tests with PostgreSQL; concurrent approval and policy-revalidation test cases.
+-   **Scope boundaries:** Excludes AI functionality, unnecessary microservices, payment processing, procurement management and automated hardware monitoring. Does not duplicate E4 checkout/return or consumable issuance lifecycle operations.
 
 ------------------------------------------------------------------------
 
@@ -1045,7 +1109,17 @@ reports success only after platform confirmation.
   Approval requirements   E3                      US3.5, US3.6
   and workflows                                   
 
+  Centralized dashboard   E3                      US3.8
+  and request status                              
+  tracking                                        
+
   Policy enforcement      E3                      US3.7
+
+  Group & multi-resource  E2 (additional          US2.9
+  booking                 enhancement)            
+
+  Smart waiting list      E2 (additional          US2.10, US2.11
+                          enhancement)            
 
   Equipment checkout and  E4                      US4.2, US4.3
   return                                          
@@ -1358,7 +1432,8 @@ These are optional and should not displace MVP requirements.
 
   E3                                  Reusable policy templates, policy
                                       simulator and policy version
-                                      history
+                                      history (pending team discussion
+                                      and finalization)
 
   E4                                  QR equipment identification,
                                       low-stock alerts, overdue alerts
@@ -1381,9 +1456,10 @@ These are optional and should not displace MVP requirements.
   Total epics                              6
   Mandatory MVP epics                      5
   Additional AI epic                       1
-  Mandatory MVP user stories              34
+  Mandatory MVP user stories              35
+  Additional E2 enhancement stories        3
   Additional AI user stories               6
-  Total user stories                      40
+  Total user stories                      44
 
 **Finalized epics:**
 
