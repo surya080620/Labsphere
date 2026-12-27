@@ -825,7 +825,7 @@ The following technical choices describe **planned capabilities** for Module 3 (
 
 # 7. Epic E3 --- Booking Policy & Approval Management
 
-**Module mapping:** Module 4 --- Resource Manager Dashboard (Mandatory MVP)\
+**Module mapping:** Module 4 --- Resource Manager Dashboard (Mandatory MVP + 1 Selected Additional Feature)\
 **Contributor:** Hemachandra Pinjala (`@hemu1196`) --- Test Engineer\
 **Implementation status:** Planned capabilities for Sprint 0 backlog preparation (not yet implemented)
 
@@ -844,6 +844,10 @@ The following technical choices describe **planned capabilities** for Module 3 (
 -   Pending, approved and rejected request tracking.
 -   Booking policy validation during reservation and approval.
 -   Approval status notifications.
+
+### Selected additional features
+
+-   Priority-Based Resource Allocation (`US3.9`--`US3.10`) --- configurable backend-evaluated allocation priorities for academic classes, research activities, project teams and general usage, processed deterministically within the existing approval workflow without bypassing mandatory policies or displacing confirmed bookings.
 
 ### User stories, tasks and acceptance criteria
 
@@ -1191,9 +1195,93 @@ As a resource manager, I want a centralized dashboard showing booking policies a
 - Pending requests never appear confirmed.
 - Empty results and errors are communicated.
 
-### Pending Additional Features
+#### E3.9 — Priority Policy Configuration
+**User story US3.9 — Configure resource allocation priorities**
 
-Additional Module 4 features (beyond the mandatory MVP scope above) are **currently pending team discussion and finalization**. No unapproved enhancements are committed to Module 4 at this stage.
+As a resource manager, I want to configure priority-based resource allocation policies for academic classes, research activities and project teams so that limited laboratory resources can be distributed according to institutional requirements.
+
+**Classification:** Additional enhancement
+**Tasks and acceptance criteria**
+
+**Task 1: Design priority policy interface**
+
+**Acceptance criteria:**
+- Authorized managers can configure ranked priorities.
+- Academic, research, project and general purposes are supported.
+- Policies can target selected laboratories or resources.
+
+**Task 2: Define and validate rule structure**
+
+**Acceptance criteria:**
+- Rules support roles, groups and verified booking purposes.
+- Default priority is defined for unmatched eligible requests.
+- Ambiguous or invalid rules are rejected.
+
+**Task 3: Implement priority policy persistence**
+
+**Acceptance criteria:**
+- Policies are saved and retrievable.
+- Manager scope is enforced.
+- Changes record actor and timestamp.
+
+**Task 4: Enforce trusted priority inputs**
+
+**Acceptance criteria:**
+- Priority is calculated on the backend.
+- Users cannot set their own rank.
+- Purpose eligibility is verified against authorized records or manager verification.
+
+**Task 5: Integrate and verify policy evaluation**
+
+**Acceptance criteria:**
+- Updated policies apply to subsequent allocation decisions.
+- Priority cannot override access, quota, maintenance or approvals.
+- Tests cover default, invalid and unauthorized configurations.
+
+#### E3.10 — Priority-Based Allocation of Competing Requests
+**User story US3.10 — Process competing requests using configured priorities**
+
+As a resource manager, I want the system to prioritize competing eligible reservation requests according to configured allocation policies so that scarce laboratory resources are assigned fairly and consistently.
+
+**Classification:** Additional enhancement
+**Tasks and acceptance criteria**
+
+**Task 1: Identify competing eligible requests**
+
+**Acceptance criteria:**
+- Pending overlapping requests are retrieved for the same resource.
+- Requests violating mandatory rules are excluded.
+- Only requests in the defined allocation batch compete.
+
+**Task 2: Calculate deterministic allocation order**
+
+**Acceptance criteria:**
+- Higher priority is considered first.
+- Equal ranks follow submission time.
+- Stable ID breaks identical timestamps.
+- Computed priority and reason are visible to managers.
+
+**Task 3: Integrate allocation with approvals**
+
+**Acceptance criteria:**
+- Priority-enabled requests remain pending until allocation review.
+- Required approvals remain enforced.
+- Existing confirmed bookings and active offers are not displaced.
+
+**Task 4: Allocate capacity transactionally**
+
+**Acceptance criteria:**
+- Availability and policies are revalidated before confirmation.
+- Concurrent decisions cannot overlap rooms or exceed equipment quantities.
+- Failed transactions roll back.
+- Unallocated requests remain unconfirmed with an appropriate status.
+
+**Task 5: Record outcomes and verify fairness**
+
+**Acceptance criteria:**
+- Decision, rank, reason and timestamp are recorded.
+- Users receive relevant updates.
+- Tests cover ties, unauthorized rank changes, concurrent decisions and protected existing bookings.
 
 ### Technical and Verification Considerations (Module 4 --- Planned Architecture)
 
@@ -1206,6 +1294,11 @@ The following technical choices describe **planned capabilities** for Module 4 (
 -   **Centralized policy engine:** Single modular validation service shared by reservation submission and manager approval workflows to keep the reservation platform authoritative.
 -   **Planned testing strategy:** JUnit and Mockito unit tests for policy rules and approval transitions; Spring Boot integration tests with PostgreSQL; concurrent approval and policy-revalidation test cases.
 -   **Scope boundaries:** Excludes AI functionality, unnecessary microservices, payment processing, procurement management and automated hardware monitoring. Does not duplicate E4 checkout/return or consumable issuance lifecycle operations.
+-   **Priority allocation:** Priority calculation implemented in the centralized booking policy service using backend-evaluated rules, verified booking purposes, deterministic ordering (priority rank, submission timestamp, stable ID), transparent recorded decision reasons and transactional allocation reusing existing E2 reservation, calendar and notification services. Existing confirmed bookings and active waiting list offers are protected.
+
+### Implementation decisions to confirm
+
+Open E2 and E3 implementation decisions are tracked in Section 17 (*Sprint 0 Decisions and Discussion Points*). All capabilities described above are planned for Sprint 0 backlog preparation and are not yet implemented or tested.
 
 ------------------------------------------------------------------------
 
@@ -1623,6 +1716,10 @@ reports success only after platform confirmation.
   Recurring reservation   E2 (additional          US2.12, US2.13
   creation and management enhancement)
 
+  Priority policy         E3 (additional          US3.9, US3.10
+  configuration and       enhancement)
+  resource allocation
+
   Equipment checkout and  E4                      US4.2, US4.3
   return                                          
 
@@ -1669,7 +1766,10 @@ reports success only after platform confirmation.
   -----------------------------------------------------------------------
 
 **Coverage:** All mandatory problem statement and MVP requirements are
-allocated to E1--E5.
+allocated to E1--E5 (`US1.1`--`US1.6`, `US2.1`--`US2.8`,
+`US3.1`--`US3.8`, `US4.1`--`US4.7`, `US5.1`--`US5.6`). Selected
+additional enhancements are tracked separately from mandatory
+requirements (`E2`: `US2.9`--`US2.13`; `E3`: `US3.9`--`US3.10`).
 
 ------------------------------------------------------------------------
 
@@ -1807,6 +1907,50 @@ across all epics.
                           and expiration          duplicate reservation
                                                   creation.
 
+  Recurring booking       Invalid recurrence      Reject invalid dates,
+                          pattern                 intervals or unbounded
+                                                  series before creation.
+
+  Recurring booking       Series exceeds          Reject series and
+                          configured quotas       explain combined quota
+                                                  violation.
+
+  Recurring booking       One conflicting         Identify conflicting
+                          occurrence in series    date and prevent
+                                                  partial series creation.
+
+  Recurring booking       Persistence failure     Roll back entire series
+                          during series creation  with zero partial
+                                                  records saved.
+
+  Recurring booking       Concurrent recurring    Prevent room overlap and
+                          reservation requests    equipment overbooking.
+
+  Recurring booking       Individual occurrence   Cancel only the selected
+                          cancellation            occurrence and restore
+                                                  only its held capacity.
+
+  Priority allocation     Different and equal     Order strictly by rank,
+                          priority levels         then submission time,
+                                                  then stable ID.
+
+  Priority allocation     Unauthorized priority   Ignore client rank and
+                          manipulation            reject unauthorized
+                                                  priority edits.
+
+  Priority allocation     High-priority request   Reject or block request;
+                          violates mandatory      priority never bypasses
+                          policy                  mandatory rules.
+
+  Priority allocation     Priority request vs     Never displace existing
+                          confirmed reservation   confirmed bookings or
+                                                  active waiting list
+                                                  offers.
+
+  Priority allocation     Concurrent priority     Prevent conflicting
+                          allocation decisions    allocations and roll
+                                                  back failed writes.
+
   Approval                Resource unavailable    Revalidate before
                           before approval         approval.
 
@@ -1885,6 +2029,13 @@ decisions should be discussed before implementation.
 -   Equipment maintenance statuses.
 -   Calendar feed privacy.
 -   Accessibility attributes to be recorded.
+-   Maximum recurring series size (E2).
+-   Monthly recurrence date handling for edge cases such as the 29th--31st (E2).
+-   Group booking quota accounting across team leaders and members (E2/E3).
+-   Waiting list offer expiration duration (E2).
+-   Pending approval capacity-hold behaviour (E2/E3).
+-   Priority allocation review window (E3).
+-   Scope of priority-enabled waiting lists (E2/E3).
 
 ## Technical decisions
 
@@ -1928,14 +2079,18 @@ These are optional and should not displace MVP requirements.
   E1                                  Resource favourites and resource
                                       comparison
 
-  E2                                  QR booking pass (waiting list and
-                                      group booking promoted to selected
-                                      E2 additional enhancements)
+  E2                                  Selected additional enhancements:
+                                      Group & Multi-Resource Booking,
+                                      Smart Waiting List and Recurring
+                                      Reservations. Potential future
+                                      enhancement: QR booking pass.
 
-  E3                                  Reusable policy templates, policy
+  E3                                  Selected additional enhancement:
+                                      Priority-Based Resource Allocation.
+                                      Potential future enhancements:
+                                      Reusable policy templates, policy
                                       simulator and policy version
-                                      history (pending team discussion
-                                      and finalization)
+                                      history.
 
   E4                                  QR equipment identification,
                                       low-stock alerts, overdue alerts
@@ -1959,9 +2114,10 @@ These are optional and should not displace MVP requirements.
   Mandatory MVP epics                      5
   Additional AI epic                       1
   Mandatory MVP user stories              35
-  Additional E2 enhancement stories        3
+  Additional E2 enhancement stories        5
+  Additional E3 enhancement stories        2
   Additional AI user stories               6
-  Total user stories                      44
+  Total user stories                      48
 
 **Finalized epics:**
 
