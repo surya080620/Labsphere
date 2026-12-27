@@ -205,7 +205,7 @@ reservations. - Historical records remain intact.
 
 # 6. Epic E2 --- Reservation & Calendar Management
 
-**Module mapping:** Module 3 --- Reservation Management (Mandatory MVP + 2 Selected Additional Features)\
+**Module mapping:** Module 3 --- Reservation Management (Mandatory MVP + 3 Selected Additional Features)\
 **Contributor:** Hemachandra Pinjala (`@hemu1196`) --- Test Engineer\
 **Implementation status:** Planned capabilities for Sprint 0 backlog preparation (not yet implemented)
 
@@ -231,6 +231,7 @@ reservations. - Historical records remain intact.
 
 -   Group & Multi-Resource Booking (`US2.9`) --- reserve multiple rooms and reusable equipment items across laboratories in one atomic request with a shared group reference, reducing repetitive requests and supporting collaborative academic projects.
 -   Smart Waiting List (`US2.10`--`US2.11`) --- persistent queue (FIFO by default; E3 priority only in enabled pools) with duplicate prevention, time-limited offers, temporary holds and automatic progression, improving utilization and reducing repeated availability checks.
+-   Recurring Reservations (`US2.12`--`US2.13`) --- finite daily, weekly and monthly series with preview, cumulative quota and policy checks, atomic series creation, unique series identifier, individual or future occurrence cancellation, and historical record preservation.
 
 ### User stories, tasks and acceptance criteria
 
@@ -709,6 +710,96 @@ As a waitlisted user, I want to receive and accept a time-limited offer when a s
 - Concurrent acceptance and expiration produce one valid outcome.
 - Offer decisions and notifications are recorded.
 
+#### E2.12 — Recurring Reservation Creation
+**User story US2.12 — Create recurring reservations**
+
+As a student or faculty member, I want to create recurring reservations for rooms and reusable equipment so that I can reserve resources for repeated academic and research activities without submitting separate booking requests.
+
+**Classification:** Additional enhancement
+**Tasks and acceptance criteria**
+
+**Task 1: Design recurring booking interface**
+
+**Acceptance criteria:**
+- Daily, weekly and monthly patterns are supported.
+- Interval and end date or occurrence count are captured.
+- Resource, time and quantity are selectable.
+
+**Task 2: Generate and preview finite occurrences**
+
+**Acceptance criteria:**
+- Generated dates match the configured pattern.
+- Invalid dates and unbounded series are rejected.
+- Monthly edge cases follow a documented rule.
+- All occurrences are previewed.
+
+**Task 3: Validate series eligibility and capacity**
+
+**Acceptance criteria:**
+- Every occurrence is checked against hours, access and maintenance.
+- Combined quota impact is validated.
+- Conflicts are identified by date.
+- Room and equipment capacity cannot be exceeded.
+
+**Task 4: Create recurring series transactionally**
+
+**Acceptance criteria:**
+- Occurrences share a unique series identifier.
+- Invalid occurrence or persistence failure leaves no partial series.
+- Concurrent requests cannot overbook.
+- Approval-required occurrences remain pending until approved.
+
+**Task 5: Integrate calendars and verify creation**
+
+**Acceptance criteria:**
+- Confirmed occurrences appear in relevant feeds and notifications.
+- Failed requests do not reduce capacity.
+- Tests cover recurrence boundaries, conflicts and transaction rollback.
+
+#### E2.13 — Recurring Reservation Management
+**User story US2.13 — View and manage recurring reservations**
+
+As a user, I want to view and manage individual occurrences and future reservations within a recurring reservation series so that I can adjust my academic schedule without affecting unrelated reservations.
+
+**Classification:** Additional enhancement
+**Tasks and acceptance criteria**
+
+**Task 1: Display recurring series history**
+
+**Acceptance criteria:**
+- Users can view their own series.
+- Occurrences are grouped by series identifier.
+- Dates, quantities and statuses are displayed.
+
+**Task 2: Implement individual occurrence cancellation**
+
+**Acceptance criteria:**
+- An eligible occurrence can be cancelled.
+- Other occurrences remain unchanged.
+- Ownership and restrictions are enforced.
+
+**Task 3: Implement future series cancellation**
+
+**Acceptance criteria:**
+- All eligible future occurrences can be cancelled.
+- Completed and historical records remain unchanged.
+- Ineligible occurrences are identified.
+
+**Task 4: Restore released capacity safely**
+
+**Acceptance criteria:**
+- Cancelled occurrences release only their own held capacity.
+- Repeated cancellation cannot release capacity twice.
+- Failed transactions leave consistent state.
+
+**Task 5: Synchronize updates and audit**
+
+**Acceptance criteria:**
+- Calendar feeds reflect changes.
+- Cancellation notifications are generated.
+- Actor and timestamp are recorded.
+- Tests verify authorization and series consistency.
+
 ### Technical and Scalability Considerations (Module 3 --- Planned Architecture)
 
 The following technical choices describe **planned capabilities** for Module 3 (Epic E2) and are not yet implemented:
@@ -722,6 +813,7 @@ The following technical choices describe **planned capabilities** for Module 3 (
 -   **Scheduled offer expiration:** Periodic scheduled background job that idempotently expires elapsed temporary holds and promotes the next eligible waitlisted user without blocking normal reservation traffic.
 -   **Role-based authorization:** Spring Security and backend RBAC checks ensuring only authorized users can create, view, cancel or respond to their own reservations and waiting list offers.
 -   **Modular architecture:** Clear controller, service and repository boundaries inside a single modular Spring Boot application without unnecessary microservices.
+-   **Recurring reservations:** Finite recurrence generation using the Java Date and Time API, unique series identifiers, atomic transaction-safe creation, cumulative quota checks and cancellation of eligible occurrences reusing existing reservation, calendar, notification and policy services.
 -   **Planned testing strategy:** JUnit and Mockito for unit testing business logic and policy integration; Spring Boot integration tests against PostgreSQL; concurrent reservation tests verifying zero double-booking, all-or-nothing group rollback, and safe offer acceptance/expiration.
 
 **Authoritative source and scope boundaries:**
@@ -1335,6 +1427,9 @@ reports success only after platform confirmation.
 
   Smart waiting list      E2 (additional          US2.10, US2.11
                           enhancement)            
+
+  Recurring reservation   E2 (additional          US2.12, US2.13
+  creation and management enhancement)
 
   Equipment checkout and  E4                      US4.2, US4.3
   return                                          
