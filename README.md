@@ -209,7 +209,9 @@ reservations. - Historical records remain intact.
 **Contributor:** Hemachandra Pinjala (`@hemu1196`) --- Test Engineer\
 **Implementation status:** Planned capabilities for Sprint 0 backlog preparation (not yet implemented)
 
-**Goal:** Enable conflict-free, time-based reservations of laboratory rooms and reusable equipment while enforcing institutional booking policies, preventing overbooking under concurrent requests, and serving as the authoritative source of resource availability.
+**Goal:** Enable students and faculty to reserve laboratory rooms and reusable equipment efficiently while preventing booking conflicts, concurrent overbooking and reservations beyond available quantities, serving as the authoritative source of resource availability.
+
+**Module boundary:** E2 owns reservation scheduling and capacity allocation. E3 supplies policies and approval decisions; E4 supplies inventory and maintenance information. Checkout, return and consumable issuance remain in E4.
 
 ### Features
 
@@ -229,592 +231,200 @@ reservations. - Historical records remain intact.
 
 ### Selected additional features
 
--   Group & Multi-Resource Booking (`US2.9`) --- reserve multiple rooms and reusable equipment items across laboratories in one atomic request with a shared group reference, reducing repetitive requests and supporting collaborative academic projects.
--   Smart Waiting List (`US2.10`--`US2.11`) --- persistent queue (FIFO by default; E3 priority only in enabled pools) with duplicate prevention, time-limited offers, temporary holds and automatic progression, improving utilization and reducing repeated availability checks.
--   Recurring Reservations (`US2.12`--`US2.13`) --- finite daily, weekly and monthly series with preview, cumulative quota and policy checks, atomic series creation, unique series identifier, individual or future occurrence cancellation, and historical record preservation.
+-   Group & Multi-Resource Booking (`US2.6`) --- reserve multiple rooms and reusable equipment items across laboratories in one atomic request with registered team members and a shared group reference.
+-   Smart Waiting List (`US2.7`) --- persistent queue (FIFO by default; E3 priority only in enabled pools) with duplicate prevention, time-limited offers, temporary holds and automatic progression.
+-   Recurring Reservations (`US2.8`) --- finite daily, weekly and monthly series with preview, cumulative quota and policy checks, atomic series creation, unique series identifier, individual or future occurrence cancellation, and historical record preservation.
 
-### User stories, tasks and acceptance criteria
+### User stories, implementation tasks and acceptance criteria
 
-#### E2.1 — Resource Availability Calendar
-**User story US2.1 — View resource availability**
-
-As a student, I want to view resource availability so that I can select an appropriate reservation period.
+#### US2.1 — View resource availability
 
 **Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
 
-**Task 1: Design the availability calendar**
+**User story:** As a student or faculty member, I want to view resource availability through a reservation calendar so that I can identify suitable time slots for my academic or research activities.
 
-**Acceptance criteria:**
-- Users can select a registered resource and date.
-- Available, booked and unavailable periods are distinguishable.
-- Calendar controls are keyboard accessible.
+**Tasks**
 
-**Task 2: Implement date and time selection**
+- Design the resource availability calendar with resource, date and time selection.
+- Implement backend APIs to retrieve resource availability.
+- Integrate existing reservations, operating hours, equipment quantities and maintenance restrictions.
+- Display available, booked and unavailable time slots with appropriate availability indicators.
 
-**Acceptance criteria:**
-- Start and end times are validated.
-- Invalid date ranges are rejected.
-- Selected period is sent to the backend.
+**Acceptance criteria**
 
-**Task 3: Retrieve authoritative availability**
+- Users can view availability for a selected room or reusable-equipment resource within a specified date range.
+- Available, booked and unavailable time slots are clearly distinguishable, including available equipment quantities.
+- Existing reservations, opening hours and maintenance periods are accurately reflected without presenting pending requests as confirmed bookings.
+- Availability information is retrieved from the authoritative reservation platform, and invalid date selections are handled appropriately.
 
-**Acceptance criteria:**
-- Availability is retrieved from reservation records.
-- Existing bookings and maintenance periods are included.
-- Unavailable inventory capacity is accounted for.
-
-**Task 4: Display availability and quantities**
-
-**Acceptance criteria:**
-- Room availability is shown for selected periods.
-- Reusable equipment remaining quantity is displayed.
-- Missing data is not presented as available.
-
-**Task 5: Refresh and verify calendar results**
-
-**Acceptance criteria:**
-- Changing dates refreshes results.
-- Failed retrieval displays an error.
-- Final booking availability is revalidated on the backend.
-
-#### E2.2 — Reusable Equipment Reservation
-**User story US2.2 — Reserve reusable equipment**
-
-As a student, I want to reserve reusable equipment so that I can use it during my required time period.
+#### US2.2 — Reserve rooms and reusable equipment without conflicts
 
 **Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
 
-**Task 1: Design equipment booking form**
+**User story:** As a student or faculty member, I want to reserve laboratory rooms and reusable equipment for a specified time period so that I can conduct academic activities without scheduling conflicts.
 
-**Acceptance criteria:**
-- Resource, date, start time, end time and quantity can be entered.
-- Required fields are identified.
-- Only reusable equipment is selectable.
+**Tasks**
 
-**Task 2: Validate booking inputs**
+- Design reservation forms capturing resource, date, start time, end time and equipment quantity.
+- Implement backend reservation APIs with availability, eligibility and booking-policy validation.
+- Implement database transactions and concurrency controls for overlapping room and equipment reservations.
+- Persist reservation records with unique booking references and appropriate confirmation or approval status.
 
-**Acceptance criteria:**
-- Quantity must be a positive integer.
-- Start precedes end.
-- Invalid or past booking periods are rejected.
+**Acceptance criteria**
 
-**Task 3: Validate capacity and policies**
+- Eligible users can reserve rooms and reusable equipment using valid time periods and positive equipment quantities.
+- Overlapping confirmed reservations for the same room are prevented, and concurrent equipment bookings cannot exceed available quantities.
+- Availability and institutional booking policies are revalidated on the backend before committing a reservation, with approval-required requests entering pending status.
+- Successful requests receive a unique booking reference and correct status, while failed transactions do not create partial records or incorrectly reduce availability.
 
-**Acceptance criteria:**
-- Requested quantity cannot exceed eligible capacity.
-- Overlapping reservations are counted.
-- Access, hours, quota and maintenance rules are enforced.
-
-**Task 4: Implement reservation creation**
-
-**Acceptance criteria:**
-- Request is associated with the authenticated user and resource.
-- Capacity is revalidated at commit.
-- Approval-required requests remain pending.
-- Failed transactions leave no partial booking.
-
-**Task 5: Display booking outcome**
-
-**Acceptance criteria:**
-- Successful requests receive a unique reference and status.
-- Confirmed and pending states are distinguishable.
-- Conflicts return understandable messages.
-
-#### E2.3 — Laboratory Room Reservation
-**User story US2.3 — Reserve laboratory rooms**
-
-As a student or faculty member, I want to reserve a laboratory room so that I can conduct academic or research activities.
+#### US2.3 — Manage personal reservations and cancellations
 
 **Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
 
-**Task 1: Design room reservation interface**
+**User story:** As a user, I want to view and cancel my eligible reservations so that I can manage my laboratory schedule and release resources when they are no longer required.
 
-**Acceptance criteria:**
-- Users can select a registered room.
-- Date and start/end time can be entered.
-- Required fields are labelled.
+**Tasks**
 
-**Task 2: Retrieve eligible rooms**
+- Design the personal reservation dashboard displaying current and historical reservations.
+- Implement authenticated reservation retrieval with date and status filters.
+- Implement reservation cancellation with ownership and cancellation-policy validation.
+- Update reservation status, release allocated capacity, record cancellation details and trigger calendar and notification updates.
 
-**Acceptance criteria:**
-- Rooms are retrieved from authoritative records.
-- Inactive rooms cannot be booked.
-- Availability reflects existing reservations and maintenance.
+**Acceptance criteria**
 
-**Task 3: Validate room requests**
+- Users can view their own reservations with booking reference, resource, location, date, time, quantity and status.
+- Pending, confirmed, rejected and cancelled reservations are distinguishable, and date and status filters work correctly.
+- Users can cancel only their own eligible reservations according to configured cancellation restrictions.
+- Successful cancellations release reserved capacity, preserve historical records and update relevant calendars and notifications without introducing inconsistent database states.
 
-**Acceptance criteria:**
-- Start and end times are valid.
-- Opening hours and access restrictions are enforced.
-- Overlapping confirmed bookings are prevented.
-
-**Task 4: Create room reservation**
-
-**Acceptance criteria:**
-- Booking is linked to the correct user and room.
-- Availability is revalidated in the transaction.
-- Configured approval requirements are applied.
-
-**Task 5: Display reservation outcome**
-
-**Acceptance criteria:**
-- Successful requests have a reference and status.
-- Pending is not shown as confirmed.
-- Failed requests display a meaningful error.
-
-#### E2.4 — Booking Conflict and Concurrency Control
-**User story US2.4 — Prevent booking conflicts**
-
-As a resource manager, I want the system to prevent conflicting and over-capacity concurrent reservations so that resources are not overbooked.
+#### US2.4 — Subscribe to reservation calendars
 
 **Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
 
-**Task 1: Implement centralized availability validation**
+**User story:** As a student or faculty member, I want to subscribe to personal and resource-specific reservation calendars so that I can track laboratory bookings using external calendar applications.
 
-**Acceptance criteria:**
-- Every booking uses backend validation.
-- Existing capacity holds and confirmed bookings are considered.
-- Stale calendar data cannot authorize booking.
+**Tasks**
 
-**Task 2: Validate room overlaps**
+- Implement iCalendar-compatible calendar feed generation.
+- Generate personal calendar feeds using authenticated user reservation records.
+- Generate resource-specific calendar feeds with appropriate privacy and access restrictions.
+- Synchronize calendar feed content with reservation confirmations, cancellations and status changes.
 
-**Acceptance criteria:**
-- Overlapping confirmed bookings for one room cannot both succeed.
-- Adjacent non-overlapping slots are allowed when policies permit.
-- Maintenance conflicts are rejected.
+**Acceptance criteria**
 
-**Task 3: Validate equipment capacity**
+- Users can access personal and authorized resource-specific calendar subscription feeds.
+- Calendar feeds use an iCalendar-compatible format supported by external calendar applications.
+- Reservation confirmations, cancellations and relevant changes are reflected when calendar applications refresh their subscriptions.
+- Private reservation details are protected, and unauthorized users cannot access restricted calendar information.
 
-**Acceptance criteria:**
-- Aggregate overlapping quantities are checked.
-- Requested quantity is positive.
-- Capacity cannot exceed eligible stock.
-
-**Task 4: Implement transaction and concurrency controls**
-
-**Acceptance criteria:**
-- Simultaneous room requests cannot both confirm overlapping slots.
-- Concurrent equipment requests cannot overbook.
-- Failed transactions roll back all capacity changes.
-
-**Task 5: Verify conflict handling**
-
-**Acceptance criteria:**
-- Concurrent integration tests cover rooms and equipment.
-- Failed requests receive meaningful errors.
-- Database records remain consistent after failures.
-
-#### E2.5 — Reservation Cancellation
-**User story US2.5 — Cancel reservations**
-
-As a user, I want to cancel eligible reservations so that resources can be made available to others.
+#### US2.5 — Receive reservation confirmations and reminders
 
 **Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
 
-**Task 1: Display cancellable bookings**
+**User story:** As a user, I want to receive booking confirmations, reminders and reservation status updates so that I remain informed about my upcoming laboratory activities.
 
-**Acceptance criteria:**
-- Users see their own eligible reservations.
-- Booking references and statuses are visible.
-- Ineligible bookings do not offer cancellation.
+**Tasks**
 
-**Task 2: Validate cancellation permissions**
+- Implement notification generation for reservation confirmations, cancellations and approval status changes.
+- Implement scheduled reminders for upcoming confirmed reservations.
+- Integrate email or in-app notification delivery using the agreed notification mechanism.
+- Record notification delivery status and handle duplicate events and delivery failures.
 
-**Acceptance criteria:**
-- Ownership is checked on the backend.
-- Configured cancellation restrictions are enforced.
-- Unauthorized requests are rejected.
+**Acceptance criteria**
 
-**Task 3: Implement cancellation transaction**
+- Confirmed bookings trigger confirmation notifications, while pending requests receive their correct status rather than false confirmation.
+- Upcoming confirmed reservations trigger reminders according to configured reminder schedules.
+- Cancellation, approval and rejection updates are communicated with relevant booking information.
+- Notification failures are recorded and handled without incorrectly changing reservation status or creating duplicate reservations.
 
-**Acceptance criteria:**
-- Eligible booking status changes to cancelled.
-- Capacity held by the booking is released once.
-- Repeated cancellation cannot release capacity twice.
-
-**Task 4: Synchronize calendars and notifications**
-
-**Acceptance criteria:**
-- Cancelled bookings no longer block availability.
-- Relevant feeds reflect cancellation.
-- Cancellation notifications are generated without changing booking state on delivery failure.
-
-**Task 5: Record and verify cancellation**
-
-**Acceptance criteria:**
-- Actor, booking and timestamp are recorded.
-- Historical records remain accessible.
-- Failed transactions leave the original state unchanged.
-
-#### E2.6 — Personal Reservation History
-**User story US2.6 — View reservation history**
-
-As a user, I want to view my reservation history so that I can track my bookings.
-
-**Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
-
-**Task 1: Design reservation history interface**
-
-**Acceptance criteria:**
-- Users can access their own booking history.
-- Each entry has a booking reference.
-- Empty history is handled clearly.
-
-**Task 2: Retrieve authenticated user records**
-
-**Acceptance criteria:**
-- Records are retrieved for the current user.
-- Unauthorized access is rejected.
-- Retrieval failures are communicated.
-
-**Task 3: Display booking details and statuses**
-
-**Acceptance criteria:**
-- Resource, location, dates and times are shown.
-- Quantity is displayed where applicable.
-- Pending, approved, rejected and cancelled statuses are distinguishable.
-
-**Task 4: Implement history filters**
-
-**Acceptance criteria:**
-- Date and status filters are supported.
-- Combined filters return matching records.
-- Clearing filters restores the full permitted history.
-
-**Task 5: Verify history consistency**
-
-**Acceptance criteria:**
-- Persisted booking changes appear after refresh.
-- Historical records remain accessible.
-- Private records are not exposed.
-
-#### E2.7 — iCalendar Subscription Feeds
-**User story US2.7 — Subscribe to reservation calendars**
-
-As a user, I want personal and resource-specific calendar feeds so that I can view reservations in external calendar applications.
-
-**Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
-
-**Task 1: Generate iCalendar-compatible data**
-
-**Acceptance criteria:**
-- Feeds use valid iCalendar format.
-- Events contain stable identifiers and correct times.
-- Confirmed bookings are represented accurately.
-
-**Task 2: Implement personal calendar feeds**
-
-**Acceptance criteria:**
-- Authenticated users can obtain their own feed.
-- Only permitted personal records are included.
-- Feed access is protected.
-
-**Task 3: Implement resource calendar feeds**
-
-**Acceptance criteria:**
-- Authorized users can access resource-specific feeds.
-- Events correspond to the selected resource.
-- Private booking information is not exposed.
-
-**Task 4: Synchronize reservation updates**
-
-**Acceptance criteria:**
-- New confirmed bookings appear in feeds.
-- Cancellation and approved changes are reflected.
-- Pending requests are not misrepresented as confirmed.
-
-**Task 5: Verify interoperability and security**
-
-**Acceptance criteria:**
-- Feeds can be imported or subscribed to in compatible calendar clients.
-- Unauthorized requests are denied.
-- Feed errors do not corrupt booking records.
-
-#### E2.8 — Booking Notifications and Reminders
-**User story US2.8 — Receive booking notifications**
-
-As a user, I want booking confirmations and reminders so that I remain informed about my reservations.
-
-**Classification:** Mandatory MVP
-**Tasks and acceptance criteria**
-
-**Task 1: Implement booking confirmation notifications**
-
-**Acceptance criteria:**
-- Confirmed bookings trigger a confirmation.
-- Message includes resource, time and reference.
-- Pending requests are not described as confirmed.
-
-**Task 2: Schedule upcoming booking reminders**
-
-**Acceptance criteria:**
-- Reminders use configured timing.
-- Cancelled bookings do not receive upcoming reminders.
-- Duplicate scheduled execution does not send unintended duplicates.
-
-**Task 3: Implement cancellation notifications**
-
-**Acceptance criteria:**
-- Successful cancellation triggers an update.
-- Message identifies the affected booking.
-- Failed cancellations do not trigger success messages.
-
-**Task 4: Integrate notification delivery**
-
-**Acceptance criteria:**
-- Email or in-app delivery is supported.
-- Messages reach the intended user.
-- Delivery status is recorded.
-
-**Task 5: Handle notification failures**
-
-**Acceptance criteria:**
-- Delivery failure is recorded.
-- Booking state remains unchanged by delivery failure.
-- Retries do not create duplicate reservations.
-
-#### E2.9 — Group & Multi-Resource Booking
-**User story US2.9 — Group & Multi-Resource Booking**
-
-As a student or faculty member leading a project team, I want to reserve multiple rooms or reusable equipment items in a single group request so that my team can coordinate its laboratory activities without submitting separate bookings.
+#### US2.6 — Group & Multi-Resource Booking
 
 **Classification:** Additional enhancement
-**Tasks and acceptance criteria**
 
-**Task 1: Design group booking interface**
+**User story:** As a student or faculty member leading a project team, I want to reserve multiple laboratory resources through a single group booking so that my team can conduct collaborative academic activities efficiently.
 
-**Acceptance criteria:**
-- A registered team leader can select team members and multiple resources.
-- Time periods and quantities can be entered.
-- Duplicate entries are rejected or consolidated consistently.
+**Tasks**
 
-**Task 2: Validate group membership and policies**
+- Design a group booking interface supporting registered team members, multiple resources and equipment quantities.
+- Implement a group reservation structure with a unique parent reference linking individual resource allocations.
+- Validate team member identities, resource availability and applicable booking policies for every requested resource.
+- Implement atomic group reservation transactions with deterministic resource locking, rollback and approval-workflow integration.
 
-**Acceptance criteria:**
-- Member identities are valid.
-- Each resource is checked for eligibility.
-- Group membership cannot bypass quotas or access restrictions.
+**Acceptance criteria**
 
-**Task 3: Validate combined availability**
+- Users can associate registered team members and request multiple rooms or reusable-equipment items across laboratories in one submission.
+- Every selected resource undergoes quantity, availability, eligibility, access and booking-policy validation without allowing group bookings to bypass institutional restrictions.
+- Valid group requests are stored with a unique group reference, and the complete group is confirmed only after all applicable approval requirements are satisfied.
+- If any resource fails validation or the transaction fails, no partial group booking is created, and concurrent group requests cannot cause overbooking.
 
-**Acceptance criteria:**
-- All resource requests are checked for conflicts.
-- Aggregate equipment quantity is validated.
-- Cross-laboratory resources can be included.
-
-**Task 4: Create group booking atomically**
-
-**Acceptance criteria:**
-- Linked requests share a unique group reference.
-- A failed request leaves no partial records or unintended holds.
-- Approval-required groups stay pending until all approvals and final validation succeed.
-
-**Task 5: Display group status and verify integration**
-
-**Acceptance criteria:**
-- Authorized users can view group and component statuses.
-- Confirmed bookings appear in calendars and notifications.
-- Concurrent and rollback tests prevent partial confirmation or overbooking.
-
-#### E2.10 — Smart Waiting List Management
-**User story US2.10 — Join and manage a smart waiting list**
-
-As a user, I want to join or leave a waiting list for an unavailable resource so that I can be considered when my required slot becomes available.
+#### US2.7 — Smart Waiting List
 
 **Classification:** Additional enhancement
-**Tasks and acceptance criteria**
 
-**Task 1: Design waiting list interface**
+**User story:** As a student, I want to join a waiting list for unavailable laboratory resources and receive an offer when capacity becomes available so that I can obtain a reservation without repeatedly checking availability.
 
-**Acceptance criteria:**
-- Eligible users can join for unavailable rooms or equipment.
-- Resource, requested period and quantity are captured.
-- Users can view their own entries.
+**Tasks**
 
-**Task 2: Validate and persist entries**
+- Implement persistent waiting list registration, status tracking, withdrawal and duplicate-entry prevention.
+- Implement eligible-user queue ordering using first-come, first-served rules by default and configured E3 priorities where applicable.
+- Detect released capacity and generate time-limited reservation offers with temporary capacity holds and notifications.
+- Implement offer acceptance, rejection, expiration, automatic queue progression and final reservation-policy validation.
 
-**Acceptance criteria:**
-- Future time and quantity are valid.
-- Authenticated user and submission timestamp are stored.
-- Duplicate active identical entries are rejected.
+**Acceptance criteria**
 
-**Task 3: Implement queue ordering**
+- Eligible users can join, view and withdraw their own waiting list entries, and duplicate active entries for the same resource and overlapping period are prevented.
+- Waiting list records persist across application restarts, with eligible users ordered according to the applicable queue and priority policies.
+- Released capacity triggers a time-limited offer to the next eligible user, and an active offer temporarily protects its allocated capacity against competing bookings.
+- Accepting an offer requires backend availability and policy revalidation, while declined or expired offers release capacity and advance the queue without duplicate bookings or overbooking.
 
-**Acceptance criteria:**
-- Eligible entries follow FIFO by default.
-- Configured E3 priority applies only in enabled pools.
-- Equal ranks use submission time and stable ID.
-
-**Task 4: Implement withdrawal and eligibility checks**
-
-**Acceptance criteria:**
-- Users can withdraw their own active entries.
-- Unauthorized changes are rejected.
-- Withdrawn, expired and ineligible entries are excluded.
-
-**Task 5: Integrate capacity release events**
-
-**Acceptance criteria:**
-- Cancellation or capacity release triggers queue evaluation.
-- Joining does not consume capacity or confirm a booking.
-- Duplicate events do not create duplicate entries.
-
-#### E2.11 — Waiting List Offers and Expiration
-**User story US2.11 — Receive and accept waiting list offers**
-
-As a waitlisted user, I want to receive and accept a time-limited offer when a suitable resource becomes available so that I can book it without repeatedly checking the calendar.
+#### US2.8 — Create and manage recurring reservations
 
 **Classification:** Additional enhancement
-**Tasks and acceptance criteria**
 
-**Task 1: Select next eligible request**
+**User story:** As a student or faculty member, I want to create and manage recurring reservations for laboratory resources so that repeated academic and research activities can be scheduled without manually creating individual bookings.
 
-**Acceptance criteria:**
-- Released capacity triggers evaluation.
-- Requested quantity must fit available capacity.
-- Ordering follows applicable queue rules.
+**Tasks**
 
-**Task 2: Create time-limited offer and hold**
+- Design recurring reservation controls supporting daily, weekly and monthly patterns, recurrence intervals and finite end dates or occurrence counts.
+- Generate and preview individual reservation occurrences, validating availability and applicable policies for each occurrence and cumulative booking quotas.
+- Implement transaction-safe series creation with unique series identifiers, conflict detection and applicable approval workflows.
+- Implement recurring reservation history, individual occurrence cancellation, future-series cancellation and calendar and notification synchronization.
 
-**Acceptance criteria:**
-- Offer has a defined expiry.
-- Hold is created atomically and counted in availability.
-- Already issued offers are not revoked solely for a later higher priority.
+**Acceptance criteria**
 
-**Task 3: Notify user and implement response**
+- Users can create and preview valid daily, weekly and monthly reservation series with configurable intervals and finite recurrence limits.
+- Every occurrence satisfies availability, quantity, maintenance, access and booking-policy checks, including cumulative quotas, with conflicting occurrences clearly identified.
+- Valid series are stored under a unique series identifier with appropriate reservation statuses; failed series creation does not create partial bookings or cause overbooking.
+- Users can cancel individual eligible occurrences or eligible future occurrences without affecting unrelated bookings or historical records, and released capacity and calendar information are updated correctly.
 
-**Acceptance criteria:**
-- Only offered user can accept or decline.
-- Offer details and expiry are displayed.
-- Expired offers cannot be accepted.
+### Internal components and requirement coverage
 
-**Task 4: Convert accepted offers safely**
-
-**Acceptance criteria:**
-- Eligibility and policies are revalidated.
-- Approval-required requests remain pending and holds follow agreed policy.
-- Repeated acceptance cannot create duplicate bookings.
-
-**Task 5: Expire offers and verify concurrency**
-
-**Acceptance criteria:**
-- Declined or expired holds are released once.
-- Next eligible entry is considered.
-- Concurrent acceptance and expiration produce one valid outcome.
-- Offer decisions and notifications are recorded.
-
-#### E2.12 — Recurring Reservation Creation
-**User story US2.12 — Create recurring reservations**
-
-As a student or faculty member, I want to create recurring reservations for rooms and reusable equipment so that I can reserve resources for repeated academic and research activities without submitting separate booking requests.
-
-**Classification:** Additional enhancement
-**Tasks and acceptance criteria**
-
-**Task 1: Design recurring booking interface**
-
-**Acceptance criteria:**
-- Daily, weekly and monthly patterns are supported.
-- Interval and end date or occurrence count are captured.
-- Resource, time and quantity are selectable.
-
-**Task 2: Generate and preview finite occurrences**
-
-**Acceptance criteria:**
-- Generated dates match the configured pattern.
-- Invalid dates and unbounded series are rejected.
-- Monthly edge cases follow a documented rule.
-- All occurrences are previewed.
-
-**Task 3: Validate series eligibility and capacity**
-
-**Acceptance criteria:**
-- Every occurrence is checked against hours, access and maintenance.
-- Combined quota impact is validated.
-- Conflicts are identified by date.
-- Room and equipment capacity cannot be exceeded.
-
-**Task 4: Create recurring series transactionally**
-
-**Acceptance criteria:**
-- Occurrences share a unique series identifier.
-- Invalid occurrence or persistence failure leaves no partial series.
-- Concurrent requests cannot overbook.
-- Approval-required occurrences remain pending until approved.
-
-**Task 5: Integrate calendars and verify creation**
-
-**Acceptance criteria:**
-- Confirmed occurrences appear in relevant feeds and notifications.
-- Failed requests do not reduce capacity.
-- Tests cover recurrence boundaries, conflicts and transaction rollback.
-
-#### E2.13 — Recurring Reservation Management
-**User story US2.13 — View and manage recurring reservations**
-
-As a user, I want to view and manage individual occurrences and future reservations within a recurring reservation series so that I can adjust my academic schedule without affecting unrelated reservations.
-
-**Classification:** Additional enhancement
-**Tasks and acceptance criteria**
-
-**Task 1: Display recurring series history**
-
-**Acceptance criteria:**
-- Users can view their own series.
-- Occurrences are grouped by series identifier.
-- Dates, quantities and statuses are displayed.
-
-**Task 2: Implement individual occurrence cancellation**
-
-**Acceptance criteria:**
-- An eligible occurrence can be cancelled.
-- Other occurrences remain unchanged.
-- Ownership and restrictions are enforced.
-
-**Task 3: Implement future series cancellation**
-
-**Acceptance criteria:**
-- All eligible future occurrences can be cancelled.
-- Completed and historical records remain unchanged.
-- Ineligible occurrences are identified.
-
-**Task 4: Restore released capacity safely**
-
-**Acceptance criteria:**
-- Cancelled occurrences release only their own held capacity.
-- Repeated cancellation cannot release capacity twice.
-- Failed transactions leave consistent state.
-
-**Task 5: Synchronize updates and audit**
-
-**Acceptance criteria:**
-- Calendar feeds reflect changes.
-- Cancellation notifications are generated.
-- Actor and timestamp are recorded.
-- Tests verify authorization and series consistency.
+| Component / requirement | Story |
+|---|---|
+| View resource availability | US2.1 |
+| Reserve rooms and reusable equipment without conflicts | US2.2 |
+| Manage personal reservations and cancellations | US2.3 |
+| Subscribe to reservation calendars | US2.4 |
+| Receive reservation confirmations and reminders | US2.5 |
+| Group & Multi-Resource Booking | US2.6 |
+| Smart Waiting List | US2.7 |
+| Create and manage recurring reservations | US2.8 |
 
 ### Technical and Scalability Considerations (Module 3 --- Planned Architecture)
 
 The following technical choices describe **planned capabilities** for Module 3 (Epic E2) and are not yet implemented:
 
--   **Backend platform:** Java and Spring Boot providing REST APIs and centralized reservation services.
+-   **Backend platform:** Java and Spring Boot providing REST APIs and centralized reservation services (with Next.js/TypeScript on the frontend).
 -   **Database:** PostgreSQL acting as the authoritative relational store for reservations, group allocations, waiting list queues and temporary holds.
 -   **Persistence layer:** Spring Data JPA and Hibernate for relational mapping, repository queries and declarative transaction boundaries.
 -   **Database-level concurrency control:** Pessimistic locking (or equivalent PostgreSQL-enforced concurrency guarantees), deterministic lock ordering across multi-resource group requests to prevent deadlocks, and uniqueness constraints to prevent duplicate active waiting list entries.
--   **Transactional reservation management:** Atomic database transactions for single reservations, all-or-nothing group reservations, cancellations with capacity release, and waiting list offer conversions.
+-   **Transactional reservation management:** Atomic database transactions for single reservations, all-or-nothing group reservations, recurring series creation, cancellations with capacity release, and waiting list offer conversions.
 -   **Persistent waiting list queues:** Durable database-backed queues (FIFO by default; E3 priority only in explicitly enabled pools) indexed by resource, time window, status and creation timestamp to remain consistent across restarts and handle multi-laboratory demand.
--   **Scheduled offer expiration:** Periodic scheduled background job that idempotently expires elapsed temporary holds and promotes the next eligible waitlisted user without blocking normal reservation traffic.
+-   **Scheduled offer expiration:** Periodic scheduled background job using the Java Date and Time API that idempotently expires elapsed temporary holds and promotes the next eligible waitlisted user without blocking normal reservation traffic.
 -   **Role-based authorization:** Spring Security and backend RBAC checks ensuring only authorized users can create, view, cancel or respond to their own reservations and waiting list offers.
 -   **Modular architecture:** Clear controller, service and repository boundaries inside a single modular Spring Boot application without unnecessary microservices.
 -   **Recurring reservations:** Finite recurrence generation using the Java Date and Time API, unique series identifiers, atomic transaction-safe creation, cumulative quota checks and cancellation of eligible occurrences reusing existing reservation, calendar, notification and policy services.
--   **Planned testing strategy:** JUnit and Mockito for unit testing business logic and policy integration; Spring Boot integration tests against PostgreSQL; concurrent reservation tests verifying zero double-booking, all-or-nothing group rollback, and safe offer acceptance/expiration.
+-   **Planned testing strategy:** JUnit and Mockito for unit testing business logic and policy integration; Spring Boot integration tests against PostgreSQL (with REST Assured, Testcontainers and Playwright where agreed); concurrent reservation tests verifying zero double-booking, all-or-nothing group and series rollback, and safe offer acceptance/expiration.
 
 **Authoritative source and scope boundaries:**
 
