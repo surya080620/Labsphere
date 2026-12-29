@@ -1021,78 +1021,79 @@ reports success only after platform confirmation.
   photographs                                     
 
   Quantities and          E1, E2, E4              US1.2, US1.5,
-  availability                                    US2.1--US2.4,
+  availability                                    US2.1--US2.2,
                                                   US4.1--US4.5
 
   Laboratory locations    E1                      US1.1--US1.5
 
   Search and filtering    E1                      US1.3, US1.4
 
-  Time-based room         E2                      US2.3
-  reservations                                    
+  Time-based room         E2                      US2.2
+  reservations
 
   Time-based equipment    E2                      US2.2
-  reservations                                    
+  reservations
 
-  Conflict and concurrent E2                      US2.4
-  booking prevention                              
+  Conflict and concurrent E2                      US2.2
+  booking prevention
 
-  Quantity-based booking  E2                      US2.2, US2.4
-  protection                                      
+  Quantity-based booking  E2                      US2.2
+  protection
 
-  Booking cancellation    E2                      US2.5
+  Booking cancellation    E2                      US2.3
+  and personal history
 
   Opening hours           E3                      US3.1
 
   Booking quotas and      E3                      US3.2
-  duration                                        
+  duration
 
   Access restrictions     E3                      US3.3
 
   Maintenance periods     E3                      US3.4
 
   Approval requirements   E3                      US3.5, US3.6
-  and workflows                                   
+  and workflows
 
-  Centralized dashboard   E3                      US3.8
-  and request status                              
-  tracking                                        
+  Centralized dashboard   E3                      US3.6
+  and request status
+  tracking
 
   Policy enforcement      E3                      US3.7
 
-  Group & multi-resource  E2 (additional          US2.9
-  booking                 enhancement)            
+  Group & multi-resource  E2 (additional          US2.6
+  booking                 enhancement)
 
-  Smart waiting list      E2 (additional          US2.10, US2.11
-                          enhancement)            
+  Smart waiting list      E2 (additional          US2.7
+                          enhancement)
 
-  Recurring reservation   E2 (additional          US2.12, US2.13
+  Recurring reservation   E2 (additional          US2.8
   creation and management enhancement)
 
-  Priority policy         E3 (additional          US3.9, US3.10
+  Priority policy         E3 (additional          US3.8
   configuration and       enhancement)
   resource allocation
 
   Equipment checkout and  E4                      US4.2, US4.3
-  return                                          
+  return
 
   Consumable issuance     E4                      US4.4
 
   Available quantities    E4                      US4.1, US4.5
-  and no negative stock                           
+  and no negative stock
 
   Maintenance status      E4                      US4.6
 
   Inventory history       E4                      US4.7
 
-  Personal iCalendar      E2                      US2.7
-  feeds                                           
+  Personal iCalendar      E2                      US2.4
+  feeds
 
-  Resource-specific       E2                      US2.7
-  iCalendar feeds                                 
+  Resource-specific       E2                      US2.4
+  iCalendar feeds
 
-  Booking confirmations   E2                      US2.8
-  and reminders                                   
+  Booking confirmations   E2                      US2.5
+  and reminders
 
   Approval updates        E3                      US3.6
 
@@ -1119,10 +1120,10 @@ reports success only after platform confirmation.
   -----------------------------------------------------------------------
 
 **Coverage:** All mandatory problem statement and MVP requirements are
-allocated to E1--E5 (`US1.1`--`US1.6`, `US2.1`--`US2.8`,
-`US3.1`--`US3.8`, `US4.1`--`US4.7`, `US5.1`--`US5.6`). Selected
+allocated to E1--E5 (`US1.1`--`US1.6`, `US2.1`--`US2.5`,
+`US3.1`--`US3.7`, `US4.1`--`US4.7`, `US5.1`--`US5.6`). Selected
 additional enhancements are tracked separately from mandatory
-requirements (`E2`: `US2.9`--`US2.13`; `E3`: `US3.9`--`US3.10`).
+requirements (`E2`: `US2.6`--`US2.8`; `E3`: `US3.8`).
 
 ------------------------------------------------------------------------
 
@@ -1200,7 +1201,12 @@ epics.
                                       registered resources.
 
   E3 → E2                             Reservation requests must follow
-                                      configured policies.
+                                      configured policies, approvals and
+                                      allocation priorities.
+
+  E2 → E3                             Approval dashboard and tracking
+                                      consume reservation requests and
+                                      statuses.
 
   E4 → E2                             Inventory and maintenance status
                                       affect availability.
@@ -1242,6 +1248,11 @@ across all epics.
 
   Reservation             Database failure        Do not report booking
                                                   success.
+
+  Reservation             Unauthorized            Reject cancellation by
+                          cancellation            non-owners and keep
+                                                  booking and capacity
+                                                  unchanged.
 
   Group booking           One resource fails in   Roll back entire
                           multi-resource request  transaction with zero
@@ -1319,6 +1330,10 @@ across all epics.
   Calendar                Reservation             Update relevant
                           cancellation            calendar feeds.
 
+  Calendar                Unauthorized private    Deny unauthorized
+                          feed access             subscribers and protect
+                                                  private booking details.
+
   Notifications           Delivery failure        Preserve booking state
                                                   and handle failure.
 
@@ -1389,6 +1404,9 @@ decisions should be discussed before implementation.
 -   Pending approval capacity-hold behaviour (E2/E3).
 -   Priority allocation review window (E3).
 -   Scope of priority-enabled waiting lists (E2/E3).
+-   Maximum group booking size (E2).
+-   Verified priority booking purposes (E3).
+-   Upcoming booking reminder schedules (E2).
 
 ## Technical decisions
 
@@ -1466,11 +1484,11 @@ These are optional and should not displace MVP requirements.
   Total epics                              6
   Mandatory MVP epics                      5
   Additional AI epic                       1
-  Mandatory MVP user stories              35
-  Additional E2 enhancement stories        5
-  Additional E3 enhancement stories        2
+  Mandatory MVP user stories              31
+  Additional E2 enhancement stories        3
+  Additional E3 enhancement stories        1
   Additional AI user stories               6
-  Total user stories                      48
+  Total user stories                      41
 
 **Finalized epics:**
 
@@ -1489,6 +1507,48 @@ services and does not replace their authority.
 **Sprint 0 deliverable:** An agreed product backlog with epics, user
 stories, tasks, acceptance criteria, dependencies, scope boundaries and
 open questions ready for prioritization and estimation in OpenProject.
+
+### E2 & E3 Consolidation Summary and Provisional Estimates
+
+The prior 23 E2/E3 user stories (115 tasks) have been consolidated into
+16 user stories (64 tasks and 64 acceptance criteria) without removing
+mandatory functionality or selected enhancements:
+
+-   **E2 (Reservation & Calendar Management):** 5 mandatory + 3
+    additional = 8 stories, 32 tasks, 32 acceptance criteria, 48 SP
+    provisional (24 mandatory + 24 additional).
+-   **E3 (Booking Policy & Approval Management):** 7 mandatory + 1
+    additional = 8 stories, 32 tasks, 32 acceptance criteria, 43 SP
+    provisional (35 mandatory + 8 additional).
+-   **Combined E2 + E3 total:** 16 stories, 64 tasks, 64 acceptance
+    criteria, **91 SP provisional** (MoSCoW: mandatory stories *Must
+    Have*; additional enhancements *Could Have*).
+
+*Note:* Historical story IDs are preserved below for traceability. No
+OpenProject work packages were modified automatically; foundational
+`US3.7` tasks may begin in Sprint 1, with a single completion sprint
+assigned after team estimation.
+
+| Previous IDs | New ID | Story | SP | Sprint |
+| --- | --- | --- | ---: | --- |
+| US2.1 | US2.1 | View resource availability | 3 | 1 |
+| US2.2, US2.3, US2.4 | US2.2 | Reserve rooms and reusable equipment without conflicts | 8 | 1 |
+| US2.5, US2.6 | US2.3 | Manage personal reservations and cancellations | 5 | 1 |
+| US2.7 | US2.4 | Subscribe to reservation calendars | 3 | 2 |
+| US2.8 | US2.5 | Receive reservation confirmations and reminders | 5 | 2 |
+| US2.9 | US2.6 | Group & Multi-Resource Booking | 8 | 2 |
+| US2.10, US2.11 | US2.7 | Smart Waiting List | 8 | 2 |
+| US2.12, US2.13 | US2.8 | Create and manage recurring reservations | 8 | 2 |
+| US3.1 | US3.1 | Configure opening and closing hours | 3 | 1 |
+| US3.2 | US3.2 | Configure booking quotas and duration limits | 5 | 1 |
+| US3.3 | US3.3 | Configure resource access restrictions | 5 | 1 |
+| US3.4 | US3.4 | Configure maintenance periods | 3 | 1 |
+| US3.5 | US3.5 | Configure resource-specific approval requirements | 3 | 2 |
+| US3.6, US3.8 | US3.6 | Manage reservation requests and approval decisions | 8 | 2 |
+| US3.7 | US3.7 | Enforce institutional booking policies | 8 | 1--2* |
+| US3.9, US3.10 | US3.8 | Priority-Based Resource Allocation | 8 | 2 |
+
+**Total E2 + E3 estimate: 91 SP (provisional).**
 
 ------------------------------------------------------------------------
 
